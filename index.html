@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XamarHealth AI | Full Stack GIS & AI Surveillance</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #090d16; --bg-panel: #111827; --bg-card: #1f2937;
+            --border-color: #374151; --text-main: #f9fafb; --text-muted: #9ca3af;
+            --accent-blue: #38bdf8; --accent-teal: #14b8a6;
+            --critical: #ef4444; --high: #f97316; --medium: #eab308; --low: #22c55e;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg-dark); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        header { background: var(--bg-panel); border-bottom: 1px solid var(--border-color); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; height: 68px; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-text h1 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .brand-text span { font-size: 12px; color: var(--text-muted); display: block; }
+        .live-badge { background: rgba(20, 184, 166, 0.15); color: var(--accent-teal); border: 1px solid rgba(20, 184, 166, 0.4); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .pulse { width: 8px; height: 8px; background: var(--accent-teal); border-radius: 50%; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.7); } 70% { box-shadow: 0 0 0 8px rgba(20, 184, 166, 0); } 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0); } }
+        .dashboard { display: grid; grid-template-columns: 380px 1fr 340px; height: calc(100vh - 68px); }
+        .panel-left, .panel-right { background: var(--bg-panel); padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+        .panel-left { border-right: 1px solid var(--border-color); }
+        .panel-right { border-left: 1px solid var(--border-color); }
+        .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; }
+        .ai-card { background: linear-gradient(145deg, #131c31, #0f172a); border: 1px solid #1e3a8a; border-left: 4px solid var(--accent-blue); border-radius: 10px; padding: 15px; }
+        .ai-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .ai-tag { background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; }
+        #ai-insight-text { font-size: 13.5px; line-height: 1.55; color: #e2e8f0; }
+        .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .kpi-box { background: var(--bg-card); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); }
+        .kpi-box .label { font-size: 11px; color: var(--text-muted); }
+        .kpi-box .val { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--accent-blue); }
+        .form-box { background: var(--bg-card); padding: 15px; border-radius: 10px; border: 1px solid var(--border-color); }
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+        .form-group select, .form-group input { width: 100%; padding: 8px 10px; background: var(--bg-dark); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 6px; font-size: 13px; }
+        button.btn-submit { width: 100%; padding: 10px; background: var(--accent-blue); color: #090d16; border: none; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer; margin-top: 4px; }
+        button.btn-submit:hover { background: #7dd3fc; }
+        .map-wrapper { position: relative; height: 100%; width: 100%; }
+        #map { height: 100%; width: 100%; z-index: 1; }
+        .map-legend { position: absolute; bottom: 24px; left: 20px; z-index: 999; background: rgba(17, 24, 39, 0.92); border: 1px solid var(--border-color); padding: 12px 15px; border-radius: 8px; font-size: 12px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        .district-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+        .district-card:hover { border-color: var(--accent-blue); }
+        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 12px; }
+        .Critical { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--critical); }
+        .High { background: rgba(249, 115, 22, 0.2); color: #fdba74; border: 1px solid var(--high); }
+        .Medium { background: rgba(234, 179, 8, 0.2); color: #fde047; border: 1px solid var(--medium); }
+        .Low { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid var(--low); }
+        .card-meta { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+        @media (max-width: 1100px) {
+            .dashboard { grid-template-columns: 1fr; overflow-y: auto; }
+            .map-wrapper { min-height: 420px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="40" height="40" rx="10" fill="url(#logo_grad)"/>
+                <path d="M12 20H16L18.5 13L21.5 27L24 20H28" stroke="#090D16" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="29" cy="11" r="3" fill="#EF4444"/>
+                <defs>
+                    <linearGradient id="logo_grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#38BDF8"/><stop offset="1" stop-color="#14B8A6"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+            <div class="brand-text">
+                <h1>XamarHealth AI <span style="font-size:11px; background:#1e293b; color:#38bdf8; padding:2px 6px; border-radius:4px;">PYTHON API CONNECTED</span></h1>
+                <span>Nidaamka Dabagalka Xumadda & Caafimaadka Gobolka Banaadir</span>
+            </div>
+        </div>
+        <div class="live-badge"><div class="pulse"></div><span id="backend-status">FASTAPI BACKEND LIVE</span></div>
+    </header>
+
+    <div class="dashboard">
+        <div class="panel-left">
+            <div>
+                <div class="section-title">🤖 Maskaxda Falanqaynta AI-ga</div>
+                <div class="ai-card">
+                    <div class="ai-header">
+                        <span style="font-weight: 600; font-size: 13px;">Warbixinta Python AI Engine</span>
+                        <span class="ai-tag">LIVE API</span>
+                    </div>
+                    <p id="ai-insight-text">Xogta ayaa laga soo akhrinayaa Python Server...</p>
+                </div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-box"><div class="label">Wadarta Kiisaska</div><div class="val" id="total-cases">0</div></div>
+                <div class="kpi-box"><div class="label">Degmada Ugu Daran</div><div class="val" id="top-district" style="color: var(--critical);">-</div></div>
+            </div>
+
+            <div>
+                <div class="section-title">➕ Ku Dar Kiis Cusub (Save to CSV)</div>
+                <div class="form-box">
+                    <div class="form-group">
+                        <label>Dooro Degmada (Banaadir)</label>
+                        <select id="input-district">
+                            <option value="Dayniile">Dayniile</option>
+                            <option value="Hodan">Hodan</option>
+                            <option value="Wadajir">Wadajir</option>
+                            <option value="Dharkenley">Dharkenley</option>
+                            <option value="Yaaqshiid">Yaaqshiid</option>
+                            <option value="Heliwaa">Heliwaa</option>
+                            <option value="Howlwadaag">Howlwadaag</option>
+                            <option value="Karaan">Karaan</option>
+                            <option value="Waberi">Waaberi</option>
+                            <option value="Hamar Weyne">Xamar Weyne</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tirada Kiisaska Cusub</label>
+                        <input type="number" id="input-cases" value="15" min="1" max="500">
+                    </div>
+                    <div class="form-group">
+                        <label>Calaamadaha Ugu Badan</label>
+                        <input type="text" id="input-symptoms" value="Xumad sare, madax-xanuun, matag">
+                    </div>
+                    <button class="btn-submit" onclick="sendNewCaseToBackend()">U Dir Python Backend & Keydi</button>
+                </div>
+            </div>
+
+            <div>
+                <div class="section-title">📊 Isbarbardhigga Degmooyinka</div>
+                <div style="background: var(--bg-card); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <canvas id="casesChart" height="170"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="map-wrapper">
+            <div id="map"></div>
+            <div class="map-legend">
+                <strong>Heerka Halista</strong>
+                <div class="legend-item"><span class="dot" style="background:var(--critical)"></span> Critical (120+)</div>
+                <div class="legend-item"><span class="dot" style="background:var(--high)"></span> High (90–119)</div>
+                <div class="legend-item"><span class="dot" style="background:var(--medium)"></span> Medium (60–89)</div>
+                <div class="legend-item"><span class="dot" style="background:var(--low)"></span> Low (&lt;60)</div>
+            </div>
+        </div>
+
+        <div class="panel-right">
+            <div>
+                <div class="section-title">🏥 Degmooyinka & Isbitaalada</div>
+                <div id="district-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://127.0.0.1:8000";
+        let map, markersLayer, casesChart;
+
+        function severity(cases) {
+            if (cases >= 120) return "Critical";
+            if (cases >= 90) return "High";
+            if (cases >= 60) return "Medium";
+            return "Low";
+        }
+
+        function severityColor(level) {
+            return {
+                Critical: "#ef4444",
+                High: "#f97316",
+                Medium: "#eab308",
+                Low: "#22c55e"
+            }[level];
+        }
+
+        function initMap() {
+            map = L.map("map", { zoomControl: true }).setView([2.045, 45.32], 12);
+            L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+                attribution: "&copy; OpenStreetMap &copy; CARTO",
+                maxZoom: 19
+            }).addTo(map);
+            markersLayer = L.layerGroup().addTo(map);
+        }
+
+        function renderDistrictCards(districts) {
+            const list = document.getElementById("district-list");
+            list.innerHTML = districts.map((d) => {
+                const level = severity(d.cases);
+                return `
+                    <div class="district-card" onclick="focusDistrict(${d.lat}, ${d.lng})">
+                        <div class="card-top">
+                            <strong>${d.district}</strong>
+                            <span class="badge ${level}">${level} · ${d.cases}</span>
+                        </div>
+                        <div class="card-meta">
+                            ${d.clinic}<br>
+                            Biyo: ${d.water_source}<br>
+                            Calaamado: ${d.symptoms}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderMarkers(districts) {
+            markersLayer.clearLayers();
+            districts.forEach((d) => {
+                const level = severity(d.cases);
+                const color = severityColor(level);
+                const marker = L.circleMarker([d.lat, d.lng], {
+                    radius: Math.max(8, Math.min(22, d.cases / 8)),
+                    color,
+                    fillColor: color,
+                    fillOpacity: 0.75,
+                    weight: 2
+                }).bindPopup(
+                    `<strong>${d.district}</strong><br>${d.cases} kiis<br>${d.clinic}<br>${d.symptoms}`
+                );
+                markersLayer.addLayer(marker);
+            });
+        }
+
+        function renderChart(districts) {
+            const labels = districts.map((d) => d.district);
+            const values = districts.map((d) => d.cases);
+            const colors = values.map((v) => severityColor(severity(v)));
+            if (casesChart) {
+                casesChart.data.labels = labels;
+                casesChart.data.datasets[0].data = values;
+                casesChart.data.datasets[0].backgroundColor = colors;
+                casesChart.update();
+                return;
+            }
+            const ctx = document.getElementById("casesChart").getContext("2d");
+            casesChart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels,
+                    datasets: [{
+                        label: "Kiisas",
+                        data: values,
+                        backgroundColor: colors,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            ticks: { color: "#9ca3af", maxRotation: 45, minRotation: 45, font: { size: 10 } },
+                            grid: { display: false }
+                        },
+                        y: {
+                            ticks: { color: "#9ca3af" },
+                            grid: { color: "#374151" }
+                        }
+                    }
+                }
+            });
+        }
+
+        function focusDistrict(lat, lng) {
+            map.setView([lat, lng], 14);
+        }
+
+        async function loadDashboard() {
+            try {
+                const res = await fetch(`${API_BASE}/api/data`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                document.getElementById("ai-insight-text").textContent = data.ai_insight;
+                document.getElementById("total-cases").textContent = data.total_cases;
+                document.getElementById("top-district").textContent = data.hotspot;
+                document.getElementById("backend-status").textContent = "FASTAPI BACKEND LIVE";
+                renderDistrictCards(data.districts);
+                renderMarkers(data.districts);
+                renderChart(data.districts);
+            } catch (err) {
+                document.getElementById("ai-insight-text").textContent =
+                    "Lama xiriirin karo Python backend-ka. Bilow: python3 -m uvicorn main:app --reload";
+                document.getElementById("backend-status").textContent = "BACKEND OFFLINE";
+                console.error(err);
+            }
+        }
+
+        async function sendNewCaseToBackend() {
+            const payload = {
+                district: document.getElementById("input-district").value,
+                cases: Number(document.getElementById("input-cases").value),
+                symptoms: document.getElementById("input-symptoms").value
+            };
+            try {
+                const res = await fetch(`${API_BASE}/api/add-case`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+                alert(result.message || "Done");
+                if (result.status === "success") await loadDashboard();
+            } catch (err) {
+                alert("Backend-ka lama gaadhin. Hubi in uvicorn uu socdo.");
+                console.error(err);
+            }
+        }
+
+        initMap();
+        loadDashboard();
+        setInterval(loadDashboard, 15000);
+    </script>
+</body>
+</html>

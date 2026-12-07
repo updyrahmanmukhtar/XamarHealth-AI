@@ -1,0 +1,11 @@
+district,lat,lng,cases,symptoms,clinic,water_source
+Dayniile,2.0558,45.2531,168,"Xumad aad u sareysa, fuuq-bax, murqo xanuun",Isbitaalka Dayniile,Open well
+Hodan,2.0469,45.3182,145,"Xumad sare, madax-xanuun daran, kalagoysyo xanuun",Isbitaalka Banaadir,Piped/Well
+Wadajir,2.0189,45.2891,132,"Xumad, matag, daal badan",Isbitaalka Madiina,Trucked water
+Dharkenley,2.0236,45.2714,115,"Xumad sare, lalabo, jir xanuun",Xarunta Caafimaadka Dharkenley,Well water
+Yaaqshiid,2.0675,45.3444,94,"Xumad, qarqaryo, madax-xanuun",Xarunta Jungal,Well water
+Heliwaa,2.0833,45.3667,88,"Xumad dhexdhexaad ah, qufac, daal",Xarunta Suuqa Xoolaha,Trucked water
+Howlwadaag,2.0485,45.329,79,"Xumad, madax-xanuun, matag",Xarunta Bakaaraha,Piped water
+Karaan,2.0531,45.3622,71,"Xumad fudud, qufac, dhuun xanuun",Isbitaalka Keysaney,Piped water
+Waberi,2.028,45.324,54,"Xumad fudud, daal",Xarunta Waaberi,Piped water
+Hamar Weyne,2.0342,45.3361,41,"Xumad yar, madax-xanuun",Isbitaalka Martiini,Piped water
